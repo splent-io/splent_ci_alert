@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python in the runner image
+        run: python3 --version
+      - name: Lint and tests
+        run: |
+          python3 -m pip install --quiet --break-system-packages ruff==0.11.8 pytest \
+            || python3 -m pip install --quiet ruff==0.11.8 pytest
+          python3 -m ruff check .
+          python3 -m ruff format --check .
+          python3 -m pytest -q tests
+
+  # Opens an issue on the forge itself, then closes it, with the automatic
+  # token: what every workflow that uses the action relies on.
+  live:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Failing run opens the issue
+        uses: ./
+        with:
+          needs: '{"live": {"result": "failure"}}'
+      - name: Passing run closes it
+        uses: ./
+        with:
+          needs: '{"live": {"result": "success"}}'
+      - name: No alert issue left open
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          open=$(curl -sf -H "Authorization: token $TOKEN" \
+            "${{ github.api_url }}/repos/${{ github.repository }}/issues?state=open&type=issues" \
+            | python3 -c 'import json,sys; print(sum("splent-ci-alert:" in (i.get("body") or "") for i in json.load(sys.stdin)))')
+          test "$open" = 0
+
+  alert:
+    needs: [test, live]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          needs: ${{ toJSON(needs) }}

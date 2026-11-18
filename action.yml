@@ -1,0 +1,36 @@
+name: SPLENT CI alert
+description: >
+  Opens an issue when a workflow fails on a watched branch, comments on it
+  while it keeps failing and closes it when the workflow passes again.
+
+inputs:
+  needs:
+    description: The calling job's needs context, passed as toJSON(needs).
+    required: true
+  token:
+    description: Token allowed to read and write the repository's issues.
+    default: ${{ github.token }}
+  branches:
+    description: Space-separated branches that raise alerts.
+    default: main
+
+runs:
+  using: composite
+  steps:
+    - name: Report the run
+      shell: bash
+      env:
+        INPUT_NEEDS: ${{ inputs.needs }}
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_BRANCHES: ${{ inputs.branches }}
+        ALERT_SERVER: ${{ github.server_url }}
+        ALERT_API: ${{ github.api_url }}
+        ALERT_REPOSITORY: ${{ github.repository }}
+        ALERT_WORKFLOW: ${{ github.workflow }}
+        ALERT_EVENT: ${{ github.event_name }}
+        ALERT_REF_TYPE: ${{ github.ref_type }}
+        ALERT_REF_NAME: ${{ github.ref_name }}
+        ALERT_SHA: ${{ github.sha }}
+        ALERT_RUN_NUMBER: ${{ github.run_number }}
+        ALERT_ACTOR: ${{ github.actor }}
+      run: python3 "$GITHUB_ACTION_PATH/alert.py"
