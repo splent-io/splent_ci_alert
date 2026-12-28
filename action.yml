@@ -12,7 +12,7 @@ inputs:
     default: ${{ github.token }}
   branches:
     description: Space-separated branches that raise alerts.
-    default: main
+    default: main master
 
 runs:
   using: composite

@@ -34,7 +34,7 @@ The automatic token is enough. The runner image needs `python3`.
 |---|---|---|
 | `needs` | | The job's `needs` context as `${{ toJSON(needs) }}` |
 | `token` | `${{ github.token }}` | Token that can read and write issues |
-| `branches` | `main` | Space-separated branches that raise alerts |
+| `branches` | `main master` | Space-separated branches that raise alerts |
 
 ## What counts
 

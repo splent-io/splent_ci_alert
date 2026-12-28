@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -132,3 +133,21 @@ def test_other_watched_branches(run):
         ALERT_REF_NAME="release",
     )
     assert calls[0][2]["title"] == "CI is failing on release"
+
+
+def test_a_repository_on_master_is_watched_without_saying_so(run):
+    """A product whose branch is master failed for weeks and nobody was told."""
+    action = (Path(alert.__file__).parent / "action.yml").read_text(encoding="utf-8")
+    branches = re.search(r"branches:\n.*\n\s+default: (.+)", action).group(1)
+    for branch in ("main", "master"):
+        calls = run(
+            {"test": {"result": "failure"}},
+            INPUT_BRANCHES=branches,
+            ALERT_REF_NAME=branch,
+        )
+        assert calls, branch
+    assert not run(
+        {"test": {"result": "failure"}},
+        INPUT_BRANCHES=branches,
+        ALERT_REF_NAME="a-fix",
+    )
